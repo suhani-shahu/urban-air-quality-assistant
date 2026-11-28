@@ -1,0 +1,7 @@
+# Urban Air Quality Assistant
+
+> Live air-quality data for a city turned into a household plan: cleanest hours to go out, indoor air tips and lower-emission habits.
+
+## Links
+
+- [Source code](https://github.com/suhani-shahu/urban-air-quality-assistant)
