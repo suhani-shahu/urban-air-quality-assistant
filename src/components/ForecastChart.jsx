@@ -2,6 +2,13 @@ import { formatConc } from '../air/format.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 
+// SVG units: one slot per hour, so bars line up with the hour labels below.
+const SLOT = 10
+const GAP = 2
+const CHART_HEIGHT = 100
+const MIN_BAR = 3
+const CAP = 4
+
 export default function ForecastChart({ facts }) {
   const { forecast, cleanest } = facts
   if (forecast.length === 0) return null
@@ -18,22 +25,48 @@ export default function ForecastChart({ facts }) {
   return (
     <section aria-labelledby="chart-heading" className="panel">
       <h2 id="chart-heading">PM2.5 over the next 24 hours</h2>
-      <div role="img" aria-label={summary} className="chart">
-        {forecast.map((entry) => (
-          <div
-            key={entry.time}
-            className={`bar-col${marked.has(entry.time) ? ' is-clean' : ''}`}
-            aria-hidden="true"
-          >
-            <span
-              className="bar"
-              style={{ height: `${Math.max((entry.pm2_5 / max) * 100, 3)}%` }}
-            />
-            <span className="tick">
+      <div className="chart-wrap">
+        <svg
+          role="img"
+          aria-label={summary}
+          className="chart"
+          viewBox={`0 0 ${forecast.length * SLOT} ${CHART_HEIGHT}`}
+          preserveAspectRatio="none"
+        >
+          {forecast.map((entry, i) => {
+            const height = Math.max((entry.pm2_5 / max) * CHART_HEIGHT, MIN_BAR)
+            const clean = marked.has(entry.time)
+            const x = i * SLOT + GAP / 2
+            const y = CHART_HEIGHT - height
+            return (
+              <g key={entry.time}>
+                <rect
+                  className={clean ? 'bar is-clean' : 'bar'}
+                  x={x}
+                  y={y}
+                  width={SLOT - GAP}
+                  height={height}
+                />
+                {clean && (
+                  <rect
+                    className="cap"
+                    x={x}
+                    y={y}
+                    width={SLOT - GAP}
+                    height={CAP}
+                  />
+                )}
+              </g>
+            )
+          })}
+        </svg>
+        <div className="ticks" aria-hidden="true">
+          {forecast.map((entry) => (
+            <span key={entry.time}>
               {entry.hour % 3 === 0 ? pad(entry.hour) : ''}
             </span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
       <p className="hint">
         Bars are hourly PM2.5, tallest {formatConc(max)} µg/m³. Teal bars with a

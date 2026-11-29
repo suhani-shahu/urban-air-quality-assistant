@@ -44,7 +44,7 @@ Browser ──/api/places──▶ Open-Meteo geocoding
 - All inputs validated server-side (zod, strict objects, coordinate ranges, 2 KB body cap); place names reduced to plain characters before use in the prompt, which labels all fields as data.
 - Requests are sent with `store: false`; error responses never include model output or upstream messages.
 - Rate limits per endpoint, 8 s upstream and 20 s model timeouts.
-- CSP (`connect-src 'self'`), `nosniff`, referrer, permissions and frame headers in `vercel.json`. The browser never calls third-party APIs directly.
+- CSP with `default-src 'self'` and no `unsafe-inline` for scripts or styles (the chart is SVG, so no inline styles are needed), `connect-src 'self'`, `nosniff`, referrer, permissions and frame headers in `vercel.json`. The browser never calls third-party APIs directly.
 
 ## Accessibility
 
@@ -52,11 +52,24 @@ Skip link, landmarks, labelled fields with hints, error messages announced with 
 
 ## Testing
 
-`npm run test:coverage` runs 85 tests (Vitest, Testing Library, vitest-axe) covering air logic, rule engine, guard checks, Open-Meteo client (with fake fetch), API handlers, Gemini request shape (mocked), and UI flows. Last measured coverage: statements 98.2%, branches 92.5%, functions 96.9%, lines 99.6% (thresholds enforced in `vite.config.js`). Tests use synthetic fixtures shaped like Open-Meteo responses; they do not call the live API or Gemini.
+`npm run test:coverage` runs 92 tests (Vitest, Testing Library, vitest-axe) covering air logic, rule engine, guard checks, Open-Meteo client (with fake fetch), API handlers, Gemini request shape (mocked), and UI flows. Last measured coverage: statements 98.4%, branches 92.6%, functions 97.0%, lines 99.6% (thresholds enforced in `vite.config.js`). Tests use synthetic fixtures shaped like Open-Meteo responses; they do not call the live API or Gemini.
 
 Also checked in a real Chromium against the production build with stubbed API responses: axe (WCAG 2.x A/AA and best-practice rules) reported no violations in light and dark at desktop and phone widths, no horizontal overflow, and no CSP violations.
 
-CI (`.github/workflows/ci.yml`): install, lint, format check, coverage, build, `npm audit --omit=dev --audit-level=high`.
+CI (`.github/workflows/ci.yml`): install, lint, format check, type check, coverage, build, `npm audit --omit=dev --audit-level=high`.
+
+## Code structure
+
+| Path                      | Role                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `src/air/`                | Pure logic: AQI bands, time windows, facts, AI output guard, profile           |
+| `src/air/rules/`          | Rule engine split by plan section (today, indoor, move, protect)               |
+| `src/hooks/useAirPlan.js` | Request flow: plan first, then the optional AI note; ignores stale responses   |
+| `src/components/`         | Presentational components                                                      |
+| `server/`                 | Open-Meteo client with cache, Gemini call, validation, rate limiting, handlers |
+| `api/`                    | Thin Vercel Function entry points                                              |
+
+Types are JSDoc typedefs checked by `npm run typecheck` (`tsc --checkJs`, strict except implicit `any`) over `src/air`, `server` and `api`.
 
 ## Run locally
 

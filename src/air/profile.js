@@ -19,6 +19,20 @@ export const OUTDOOR_SLOTS = [
   { id: 'none', label: 'I rarely go out' },
 ]
 
+/**
+ * Household answers. Nothing here identifies a person and nothing is stored.
+ * @typedef {{
+ *   children: boolean,
+ *   olderAdults: boolean,
+ *   heartLung: boolean,
+ *   purifier: boolean,
+ *   commute: string,
+ *   cooking: string,
+ *   slot: string,
+ * }} Profile
+ */
+
+/** @type {Profile} */
 export const DEFAULT_PROFILE = {
   children: false,
   olderAdults: false,
@@ -37,6 +51,7 @@ const CHOICES = {
 }
 
 /** Returns a clean profile, replacing anything missing or unexpected with the default. */
+/** @returns {Profile} */
 export function normalizeProfile(input) {
   const source = input && typeof input === 'object' ? input : {}
   const profile = { ...DEFAULT_PROFILE }

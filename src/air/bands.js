@@ -18,7 +18,8 @@ export function getBand(aqi) {
   if (!Number.isFinite(aqi) || aqi < 0) {
     throw new RangeError(`Invalid AQI: ${aqi}`)
   }
-  return AQI_BANDS.find((band) => aqi <= band.max)
+  // The last band has no upper limit, so a band is always found.
+  return AQI_BANDS.find((band) => aqi <= band.max) ?? AQI_BANDS[5]
 }
 
 // WHO 2021 air quality guideline values for 24-hour averages, in µg/m³.

@@ -8,9 +8,48 @@ import {
 import { formatConc } from './format.js'
 
 /**
+ * Normalized air data from Open-Meteo, in the place's local time.
+ * @typedef {{
+ *   current: {
+ *     time: string,
+ *     pm2_5: number | null,
+ *     pm10: number | null,
+ *     nitrogen_dioxide: number | null,
+ *     ozone: number | null,
+ *     us_aqi: number | null,
+ *     european_aqi: number | null,
+ *   },
+ *   hourly: { time: string, pm2_5: number | null }[],
+ * }} AirData
+ */
+
+/**
+ * @typedef {{ label: string, day: string, startTime: string, avg: number }} Window
+ */
+
+/**
+ * Everything the rule engine, the screen and the AI prompt rely on.
+ * @typedef {{
+ *   time: string,
+ *   aqi: number,
+ *   band: { id: string, max: number, level: number, label: string },
+ *   pollutants: Record<string, number | null>,
+ *   ratios: Record<string, number>,
+ *   cleanest: Window | null,
+ *   usual: Window | null,
+ *   reductionPct: number | null,
+ *   forecast: { time: string, hour: number, pm2_5: number }[],
+ * }} Facts
+ */
+
+/**
  * Turns normalized air data and a profile into the facts every other part
  * relies on: the rule engine, the screen and the AI prompt. Throws RangeError
  * when the air data has no usable AQI or PM2.5.
+ *
+ * @param {AirData} air
+ * @param {import('./profile.js').Profile} profile
+ * @returns {Facts}
  */
 export function buildFacts(air, profile) {
   const { current } = air
@@ -45,7 +84,8 @@ export function buildFacts(air, profile) {
 
   return {
     time: current.time,
-    aqi: Math.round(current.us_aqi),
+    // Checked finite above; Number.isFinite does not narrow the type.
+    aqi: Math.round(/** @type {number} */ (current.us_aqi)),
     band,
     pollutants: {
       pm2_5: current.pm2_5,
@@ -68,6 +108,7 @@ export function buildFacts(air, profile) {
 /** Every number a reader may legitimately see in text about these facts, as strings. */
 export function allowedNumbers(facts) {
   const allowed = new Set(['24'])
+  /** @param {number | null | undefined} n */
   const add = (n) => {
     if (n === null || n === undefined || !Number.isFinite(n)) return
     allowed.add(String(Math.round(n)))

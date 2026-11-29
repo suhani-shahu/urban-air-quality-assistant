@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { DEFAULT_PROFILE } from './air/profile.js'
 import AirSummary from './components/AirSummary.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -7,14 +7,8 @@ import NoteCard from './components/NoteCard.jsx'
 import PlaceSearch from './components/PlaceSearch.jsx'
 import PlanSections from './components/PlanSections.jsx'
 import ProfileFields from './components/ProfileFields.jsx'
-import { ApiError, findPlaces, getAdvice, getNote } from './services/api.js'
-
-const ERRORS = {
-  rate_limited: 'Too many requests. Please wait a few minutes and try again.',
-  network: 'Could not reach the server. Check your connection and try again.',
-  unavailable:
-    'Live air data is unavailable right now. Please try again in a moment.',
-}
+import { useAirPlan } from './hooks/useAirPlan.js'
+import { findPlaces, getAdvice, getNote } from './services/api.js'
 
 function focusSoon(id) {
   requestAnimationFrame(() => document.getElementById(id)?.focus())
@@ -27,14 +21,11 @@ export default function App({
 }) {
   const [place, setPlace] = useState(null)
   const [profile, setProfile] = useState(DEFAULT_PROFILE)
-  const [status, setStatus] = useState('idle')
-  const [result, setResult] = useState(null)
-  const [noteState, setNoteState] = useState({ state: 'idle', note: null })
   const [formError, setFormError] = useState('')
-  const [serverError, setServerError] = useState('')
-  const latest = useRef(0)
+  const plan = useAirPlan({ advice, note })
+  const { status, result, noteState } = plan
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
     if (!place) {
       setFormError('Search for your city and choose it from the results.')
@@ -42,28 +33,7 @@ export default function App({
       return
     }
     setFormError('')
-    setServerError('')
-    setStatus('loading')
-    const id = ++latest.current
-    try {
-      const data = await advice(place, profile)
-      if (id !== latest.current) return
-      setResult({ ...data, key: id })
-      setStatus('done')
-      setNoteState({ state: 'loading', note: null })
-      focusSoon('air-heading')
-      const written = await note(place, profile)
-      if (id !== latest.current) return
-      setNoteState(
-        written
-          ? { state: 'ready', note: written }
-          : { state: 'unavailable', note: null },
-      )
-    } catch (error) {
-      if (id !== latest.current) return
-      setStatus('error')
-      setServerError(ERRORS[error instanceof ApiError ? error.code : 'network'])
-    }
+    plan.request(place, profile, () => focusSoon('air-heading'))
   }
 
   return (
@@ -98,9 +68,9 @@ export default function App({
           <p role="status" className="status-line">
             {status === 'loading' && 'Fetching live air data…'}
           </p>
-          {serverError && (
+          {plan.error && (
             <p role="alert" className="notice notice-error">
-              {serverError}
+              {plan.error}
             </p>
           )}
         </form>

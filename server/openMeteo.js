@@ -59,7 +59,9 @@ async function getJson(url, fetchFn) {
     return await response.json()
   } catch (error) {
     if (error instanceof UpstreamError) throw error
-    throw new UpstreamError(error?.name ?? 'fetch failed')
+    throw new UpstreamError(
+      error instanceof Error ? error.name : 'fetch failed',
+    )
   } finally {
     clearTimeout(timer)
   }

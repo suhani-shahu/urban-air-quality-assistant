@@ -93,6 +93,7 @@ export function dayWord(window, currentTime) {
 export function compareWindows(entries, slotId) {
   const cleanest = cleanestWindow(entries)
   const usual = usualWindow(entries, slotId)
+  /** @type {number | null} */
   let reductionPct = null
   if (cleanest && usual && usual.avg > 0) {
     const pct = Math.round(((usual.avg - cleanest.avg) / usual.avg) * 100)
