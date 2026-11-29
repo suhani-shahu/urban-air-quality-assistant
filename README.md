@@ -40,7 +40,7 @@ Browser ──/api/places──▶ Open-Meteo geocoding
 
 ## Security
 
-- `GEMINI_API_KEY` only as a server environment variable; never in the browser bundle or repository (`.env*` is git-ignored).
+- `GEMINI_API_KEY` only as a server environment variable (see `.env.example`; HSTS, COOP/CORP and `no-store` on API responses are set in `vercel.json`); never in the browser bundle or repository (`.env*` is git-ignored).
 - All inputs validated server-side (zod, strict objects, coordinate ranges, 2 KB body cap); place names reduced to plain characters before use in the prompt, which labels all fields as data.
 - Requests are sent with `store: false`; error responses never include model output or upstream messages.
 - Rate limits per endpoint, 8 s upstream and 20 s model timeouts.
