@@ -81,4 +81,33 @@ describe('useAirPlan', () => {
     })
     expect(result.current.result.label).toBe('Newer')
   })
+
+  it('loads the sensor reading without delaying the plan', async () => {
+    const reading = { aqi: 90 }
+    const { result } = renderHook(() =>
+      useAirPlan({
+        advice: async () => data,
+        note: async () => note,
+        sensor: async () => reading,
+      }),
+    )
+    await act(() => result.current.request(place, PROFILE))
+    expect(result.current.sensorState).toEqual({
+      state: 'ready',
+      sensor: reading,
+    })
+  })
+
+  it('marks the sensor unavailable when there is no reading', async () => {
+    const { result } = renderHook(() =>
+      useAirPlan({
+        advice: async () => data,
+        note: async () => note,
+        sensor: async () => null,
+      }),
+    )
+    await act(() => result.current.request(place, PROFILE))
+    expect(result.current.status).toBe('done')
+    expect(result.current.sensorState.state).toBe('unavailable')
+  })
 })

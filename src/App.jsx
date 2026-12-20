@@ -5,10 +5,11 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import ForecastChart from './components/ForecastChart.jsx'
 import NoteCard from './components/NoteCard.jsx'
 import PlaceSearch from './components/PlaceSearch.jsx'
+import SensorCard from './components/SensorCard.jsx'
 import PlanSections from './components/PlanSections.jsx'
 import ProfileFields from './components/ProfileFields.jsx'
 import { useAirPlan } from './hooks/useAirPlan.js'
-import { findPlaces, getAdvice, getNote } from './services/api.js'
+import { findPlaces, getAdvice, getNote, getSensor } from './services/api.js'
 
 function focusSoon(id) {
   requestAnimationFrame(() => document.getElementById(id)?.focus())
@@ -17,13 +18,14 @@ function focusSoon(id) {
 export default function App({
   advice = getAdvice,
   note = getNote,
+  sensor = getSensor,
   search = findPlaces,
 }) {
   const [place, setPlace] = useState(null)
   const [profile, setProfile] = useState(DEFAULT_PROFILE)
   const [formError, setFormError] = useState('')
-  const plan = useAirPlan({ advice, note })
-  const { status, result, noteState } = plan
+  const plan = useAirPlan({ advice, note, sensor })
+  const { status, result, noteState, sensorState } = plan
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -79,6 +81,11 @@ export default function App({
             {status === 'done' && result ? (
               <div key={result.key}>
                 <AirSummary label={result.label} facts={result.facts} />
+                <SensorCard
+                  state={sensorState.state}
+                  sensor={sensorState.sensor}
+                  modelAqi={result.facts.aqi}
+                />
                 <ForecastChart facts={result.facts} />
                 <PlanSections plan={result.plan} />
                 <NoteCard state={noteState.state} note={noteState.note} />
@@ -98,9 +105,10 @@ export default function App({
         <p>
           Air data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY
           4.0), based on Copernicus Atmosphere Monitoring Service (CAMS) model
-          data; places from GeoNames. Values are modelled estimates, not
-          readings from a nearby sensor, and use the US AQI scale, not India’s
-          CPCB index.
+          data; places from GeoNames. Headline values are modelled estimates on
+          the US AQI scale; an approximate India CPCB value is shown beside it.
+          When one is available, a nearby sensor reading comes from the{' '}
+          <a href="https://aqicn.org/">World Air Quality Index project</a>.
         </p>
         <p>
           General guidance only. This is not medical advice; talk to a doctor

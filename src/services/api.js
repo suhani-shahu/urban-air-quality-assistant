@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-const TIMEOUT_MS = { places: 12000, advice: 20000, note: 30000 }
+const TIMEOUT_MS = { places: 12000, advice: 20000, note: 30000, sensor: 12000 }
 
 async function request(
   url,
@@ -79,6 +79,23 @@ export async function getNote(place, profile, options = {}) {
       ...options,
     })
     return isObject(data) && isObject(data.note) ? data.note : null
+  } catch {
+    return null
+  }
+}
+
+/** The nearest sensor reading. Resolves to a reading or null; it never throws. */
+export async function getSensor(place, options = {}) {
+  try {
+    const query = new URLSearchParams({
+      lat: String(place.latitude),
+      lon: String(place.longitude),
+    })
+    const data = await request(`/api/sensor?${query}`, {
+      timeout: TIMEOUT_MS.sensor,
+      ...options,
+    })
+    return isObject(data) && isObject(data.sensor) ? data.sensor : null
   } catch {
     return null
   }

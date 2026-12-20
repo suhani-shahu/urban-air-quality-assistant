@@ -9,7 +9,13 @@ import NoteCard from './components/NoteCard.jsx'
 import PlaceSearch from './components/PlaceSearch.jsx'
 import { buildFacts } from './air/facts.js'
 import { buildPlan } from './air/rules.js'
-import { ApiError, findPlaces, getAdvice, getNote } from './services/api.js'
+import {
+  ApiError,
+  findPlaces,
+  getAdvice,
+  getNote,
+  getSensor,
+} from './services/api.js'
 import { PROFILE, jsonResponse, makeAir } from './test/fixtures.js'
 
 const place = {
@@ -302,6 +308,18 @@ describe('api service', () => {
         fetchFn: async () => jsonResponse({}, 502),
       }),
     ).toBeNull()
+  })
+
+  it('getSensor returns the reading or null and never throws', async () => {
+    const sensor = { aqi: 90 }
+    expect(await getSensor(place, { fetchFn: ok({ sensor }) })).toEqual(sensor)
+    expect(await getSensor(place, { fetchFn: ok({ sensor: null }) })).toBeNull()
+    expect(
+      await getSensor(place, { fetchFn: async () => jsonResponse({}, 503) }),
+    ).toBeNull()
+    const fetchFn = ok({ sensor })
+    await getSensor({ latitude: 21.1, longitude: 79.2 }, { fetchFn })
+    expect(fetchFn.mock.calls[0][0]).toBe('/api/sensor?lat=21.1&lon=79.2')
   })
 
   it('uses global fetch by default', async () => {

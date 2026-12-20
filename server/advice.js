@@ -13,6 +13,7 @@ export const LIMITS = {
   places: { max: 30, windowMs: 10 * 60 * 1000 },
   advice: { max: 30, windowMs: 10 * 60 * 1000 },
   note: { max: 10, windowMs: 10 * 60 * 1000 },
+  sensor: { max: 30, windowMs: 10 * 60 * 1000 },
 }
 
 const ids = (list) => list.map((item) => item.id)
@@ -62,6 +63,37 @@ export async function handlePlaces(request, { allow, fetchFn }) {
   } catch (error) {
     logFailure('places', error)
     return json(502, { error: 'places_unavailable' })
+  }
+}
+
+// Plain decimal numbers only. An empty value must not turn into 0 (Gulf of Guinea).
+const coordinate = (limit) =>
+  z
+    .string()
+    .regex(/^-?\d{1,3}(\.\d{1,6})?$/)
+    .transform(Number)
+    .pipe(z.number().min(-limit).max(limit))
+
+const sensorSchema = z.object({ lat: coordinate(90), lon: coordinate(180) })
+
+/** GET /api/sensor?lat=&lon=: the nearest sensor reading, or { sensor: null }. */
+export async function handleSensor(request, { allow, fetchSensor }) {
+  const refusal = limited(request, allow, 'GET')
+  if (refusal) return refusal
+  if (!fetchSensor) return json(503, { error: 'not_configured' })
+  const params = new URL(request.url).searchParams
+  const parsed = sensorSchema.safeParse({
+    lat: params.get('lat') ?? '',
+    lon: params.get('lon') ?? '',
+  })
+  if (!parsed.success) return json(400, { error: 'invalid_input' })
+  try {
+    return json(200, {
+      sensor: await fetchSensor(parsed.data.lat, parsed.data.lon),
+    })
+  } catch (error) {
+    logFailure('sensor', error)
+    return json(502, { error: 'sensor_unavailable' })
   }
 }
 

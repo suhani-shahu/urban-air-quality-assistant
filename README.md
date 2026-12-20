@@ -12,7 +12,8 @@ Public health and sustainability for families and communities in Indian cities d
 2. Answer a few checkbox and dropdown questions: children, older adults, heart or lung condition, purifier, commute, usual outdoor time, cooking fuel. Nothing is stored.
 3. The server fetches current and hourly forecast air data from Open-Meteo, computes facts, and builds a plan with a **deterministic rule engine**.
 4. The page shows the AQI band, pollutants against WHO guidelines, a 24-hour PM2.5 chart (with a table alternative), and the plan.
-5. A second, optional request asks Gemini for a short personal note. It is validated and checked before display. If anything fails, the rule plan is unaffected.
+5. A separate optional request looks up the **nearest sensor reading** (World Air Quality Index project) and shows it next to the model value, only if a station within 25 km has a current AQI. If it is missing or fails, the card says so and nothing else changes.
+6. A second, optional request asks Gemini for a short personal note. It is validated and checked before display. If anything fails, the rule plan is unaffected.
 
 ```
 Browser ──/api/places──▶ Open-Meteo geocoding
@@ -33,6 +34,7 @@ Browser ──/api/places──▶ Open-Meteo geocoding
 ## Assumptions and limits
 
 - Air data is a **modelled estimate** (Copernicus CAMS via Open-Meteo), not a nearby sensor reading. The headline number uses the **US AQI scale**. An **approximate India CPCB AQI** (from current PM2.5 and PM10, not the official 24-hour average) is shown beside it, so numbers can still differ from local apps. US AQI uses 24-hour averages for particles, so the AQI can look high next to the current PM2.5.
+- The sensor card needs a `WAQI_TOKEN` environment variable on the server. Without it the card is skipped. The sensor's AQI is the value its network reports, not the CPCB index.
 - Open-Meteo's free API is for non-commercial use and needs attribution (shown in the footer).
 - Guidance is general, not medical advice. The AI note is told not to give medical advice and is filtered, but filtering is not a guarantee.
 - The rate limiter is per server instance (best effort).

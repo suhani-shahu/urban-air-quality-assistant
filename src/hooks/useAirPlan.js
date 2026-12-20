@@ -13,12 +13,20 @@ const ERRORS = {
  * Only the latest request is applied, so a slow earlier response never
  * replaces a newer one.
  *
- * @param {{ advice?: typeof getAdvice, note?: typeof getNote }} [services]
+ * @param {{ advice?: typeof getAdvice, note?: typeof getNote, sensor?: (place: object) => Promise<object | null> }} [services]
  */
-export function useAirPlan({ advice = getAdvice, note = getNote } = {}) {
+export function useAirPlan({
+  advice = getAdvice,
+  note = getNote,
+  sensor = async () => null,
+} = {}) {
   const [status, setStatus] = useState('idle')
   const [result, setResult] = useState(null)
   const [noteState, setNoteState] = useState({ state: 'idle', note: null })
+  const [sensorState, setSensorState] = useState({
+    state: 'idle',
+    sensor: null,
+  })
   const [error, setError] = useState('')
   const latest = useRef(0)
 
@@ -33,6 +41,16 @@ export function useAirPlan({ advice = getAdvice, note = getNote } = {}) {
       setResult({ ...data, key: id })
       setStatus('done')
       setNoteState({ state: 'loading', note: null })
+      setSensorState({ state: 'loading', sensor: null })
+      // Independent of the note: a slow or failed sensor never delays the plan.
+      sensor(place).then((reading) => {
+        if (id !== latest.current) return
+        setSensorState(
+          reading
+            ? { state: 'ready', sensor: reading }
+            : { state: 'unavailable', sensor: null },
+        )
+      })
       onResult?.()
       const written = await note(place, profile)
       if (id !== latest.current) return
@@ -48,5 +66,5 @@ export function useAirPlan({ advice = getAdvice, note = getNote } = {}) {
     }
   }
 
-  return { status, result, noteState, error, request }
+  return { status, result, noteState, sensorState, error, request }
 }
