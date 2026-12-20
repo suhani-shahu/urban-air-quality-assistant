@@ -1,5 +1,3 @@
-import { formatConc } from '../air/format.js'
-
 export default function SensorCard({ state, sensor, modelAqi }) {
   if (state === 'idle') return null
   return (
@@ -18,13 +16,6 @@ export default function SensorCard({ state, sensor, modelAqi }) {
             {sensor.time ? ` at ${sensor.time} local time` : ''}. The model
             estimate above is <strong>{modelAqi}</strong>.
           </p>
-          {(sensor.pm2_5 !== null || sensor.pm10 !== null) && (
-            <p>
-              {sensor.pm2_5 !== null && `PM2.5 ${formatConc(sensor.pm2_5)}`}
-              {sensor.pm2_5 !== null && sensor.pm10 !== null && ' · '}
-              {sensor.pm10 !== null && `PM10 ${formatConc(sensor.pm10)}`}
-            </p>
-          )}
           <p className="hint">
             A sensor measures one spot and the model covers a wider area, so the
             two can differ. The AQI shown here is the value the sensor network

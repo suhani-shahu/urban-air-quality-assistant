@@ -9,7 +9,7 @@ const station = {
   aqi: 132,
   city: { name: 'Civil Lines, Nagpur', geo: [21.16, 79.08] },
   time: { s: '2026-12-21 00:00:00' },
-  iaqi: { pm25: { v: 98 }, pm10: { v: 140 } },
+  iaqi: { pm25: { v: 98 }, pm10: { v: 130 } },
 }
 const make = (response) =>
   createSensorFetcher({
@@ -31,12 +31,8 @@ describe('distanceKm', () => {
 describe('createSensorFetcher', () => {
   it('returns a trimmed reading for a close station', async () => {
     const reading = await make(jsonResponse(feed(station)))(21.15, 79.09)
-    expect(reading).toMatchObject({
-      aqi: 132,
-      pm2_5: 98,
-      pm10: 140,
-      time: '2026-12-21 00:00',
-    })
+    expect(reading).toMatchObject({ aqi: 132, time: '2026-12-21 00:00' })
+    expect(reading).not.toHaveProperty('pm2_5')
     expect(reading.distanceKm).toBeLessThan(5)
     expect(Object.keys(reading)).not.toContain('token')
   })
@@ -62,11 +58,32 @@ describe('createSensorFetcher', () => {
     expect(await make(jsonResponse(feed(far)))(21.15, 79.09)).toBeNull()
   })
 
-  it('keeps missing pollutants as null and drops a bad timestamp', async () => {
+  it('drops a bad timestamp but keeps the reading', async () => {
     const r = await make(
       jsonResponse(feed({ ...station, iaqi: {}, time: { s: 'soon' } })),
     )(21.15, 79.09)
-    expect(r).toMatchObject({ pm2_5: null, pm10: null, time: null })
+    expect(r).toMatchObject({ aqi: 132, time: null })
+  })
+
+  it('returns null when a pollutant value contradicts the overall AQI', async () => {
+    const odd = {
+      ...station,
+      aqi: 12,
+      iaqi: { pm25: { v: 127 }, pm10: { v: 67 } },
+    }
+    expect(await make(jsonResponse(feed(odd)))(21.15, 79.09)).toBeNull()
+  })
+
+  it('returns null for a reading older than three hours', async () => {
+    const old = {
+      ...station,
+      time: { s: '2026-12-21 00:00:00', iso: '2026-12-21T00:00:00+05:30' },
+    }
+    const fetchFn = async () => jsonResponse(feed(old))
+    const at = (iso) =>
+      createSensorFetcher({ token: 't', fetchFn, now: () => Date.parse(iso) })
+    expect(await at('2026-12-21T01:30:00+05:30')(21.15, 79.09)).not.toBeNull()
+    expect(await at('2026-12-21T04:00:00+05:30')(21.15, 79.09)).toBeNull()
   })
 
   it('throws UpstreamError for an error body, bad status or network failure', async () => {

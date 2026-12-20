@@ -4,6 +4,8 @@ import { UpstreamError } from './openMeteo.js'
 
 const FEED_URL = 'https://api.waqi.info/feed/geo:'
 const FETCH_TIMEOUT_MS = 8000
+export const MAX_AGE_MS = 3 * 60 * 60 * 1000
+const SUB_INDEX_TOLERANCE = 5
 export const MAX_DISTANCE_KM = 25
 
 const reading = z.object({ v: z.number().finite() }).optional()
@@ -21,7 +23,9 @@ const feedSchema = z.object({
         z.number().min(-180).max(180),
       ]),
     }),
-    time: z.object({ s: z.string().optional() }).optional(),
+    time: z
+      .object({ s: z.string().optional(), iso: z.string().optional() })
+      .optional(),
     iaqi: z.object({ pm25: reading, pm10: reading }).optional(),
   }),
 })
@@ -44,9 +48,13 @@ const round1 = (n) => Math.round(n * 10) / 10
  * no usable reading close enough; an UpstreamError means the service failed.
  * The token stays on the server.
  *
- * @param {{ token: string, fetchFn?: typeof fetch }} options
+ * @param {{ token: string, fetchFn?: typeof fetch, now?: () => number }} options
  */
-export function createSensorFetcher({ token, fetchFn = globalThis.fetch }) {
+export function createSensorFetcher({
+  token,
+  fetchFn = globalThis.fetch,
+  now = Date.now,
+}) {
   return async function fetchSensor(lat, lon) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
@@ -68,12 +76,18 @@ export function createSensorFetcher({ token, fetchFn = globalThis.fetch }) {
     if (typeof aqi !== 'number' || aqi < 0) return null
     const km = distanceKm(lat, lon, city.geo[0], city.geo[1])
     if (km > MAX_DISTANCE_KM) return null
+    // Drop readings older than three hours when the feed says when it was taken.
+    const taken = time?.iso ? Date.parse(time.iso) : Number.NaN
+    if (Number.isFinite(taken) && now() - taken > MAX_AGE_MS) return null
+    // An overall AQI is the highest of its per-pollutant values. When a station
+    // reports a pollutant value well above its own overall AQI, the data is
+    // inconsistent, so it is not shown rather than shown as fact.
+    const parts = [iaqi?.pm25?.v, iaqi?.pm10?.v].filter(Number.isFinite)
+    if (parts.some((v) => Number(v) > aqi + SUB_INDEX_TOLERANCE)) return null
     const stamp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.exec(time?.s ?? '')
     return {
       station: safePlaceLabel(city.name),
       aqi: Math.round(aqi),
-      pm2_5: iaqi?.pm25?.v ?? null,
-      pm10: iaqi?.pm10?.v ?? null,
       distanceKm: round1(km),
       time: stamp ? stamp[0] : null,
     }
