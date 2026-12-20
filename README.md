@@ -32,7 +32,7 @@ Browser ──/api/places──▶ Open-Meteo geocoding
 
 ## Assumptions and limits
 
-- Air data is a **modelled estimate** (Copernicus CAMS via Open-Meteo), not a nearby sensor reading. It uses the **US AQI scale**, not India's CPCB index, so numbers can differ from local apps. US AQI uses 24-hour averages for particles, so the AQI can look high next to the current PM2.5.
+- Air data is a **modelled estimate** (Copernicus CAMS via Open-Meteo), not a nearby sensor reading. The headline number uses the **US AQI scale**. An **approximate India CPCB AQI** (from current PM2.5 and PM10, not the official 24-hour average) is shown beside it, so numbers can still differ from local apps. US AQI uses 24-hour averages for particles, so the AQI can look high next to the current PM2.5.
 - Open-Meteo's free API is for non-commercial use and needs attribution (shown in the footer).
 - Guidance is general, not medical advice. The AI note is told not to give medical advice and is filtered, but filtering is not a guarantee.
 - The rate limiter is per server instance (best effort).

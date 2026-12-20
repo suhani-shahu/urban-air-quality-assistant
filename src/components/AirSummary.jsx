@@ -1,5 +1,6 @@
 import { WHO_24H } from '../air/bands.js'
 import { formatConc, formatLocalTime } from '../air/format.js'
+import { cpcbEstimate } from '../air/cpcb.js'
 
 const MEANING = {
   good: 'Air quality is satisfactory and poses little risk.',
@@ -17,6 +18,7 @@ const ROWS = ['pm2_5', 'pm10', 'nitrogen_dioxide']
 
 export default function AirSummary({ label, facts }) {
   const { band } = facts
+  const india = cpcbEstimate(facts.pollutants)
   return (
     <section aria-labelledby="air-heading" className="panel air-summary">
       <h2 id="air-heading" tabIndex={-1}>
@@ -32,6 +34,13 @@ export default function AirSummary({ label, facts }) {
           <p>{MEANING[band.id]}</p>
         </div>
       </div>
+      {india && (
+        <p className="hint" data-testid="cpcb-estimate">
+          India CPCB scale (estimate): <strong>{india.aqi}</strong>,{' '}
+          {india.band.label}. Based on current PM2.5 and PM10, not the official
+          24-hour average, so it can differ from local apps.
+        </p>
+      )}
       <p className="hint">
         Model estimate for {formatLocalTime(facts.time)} local time.
       </p>
